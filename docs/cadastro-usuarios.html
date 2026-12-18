@@ -686,7 +686,7 @@
             <rect x="40" y="530" width="820" height="100" rx="10" fill="#FBF1DA" stroke="#F4BB2F" stroke-width="1.5"/>
             <text x="65" y="562" font-family="Poppins, sans-serif" font-size="14.5" font-weight="700" fill="#333233">Se a validação do passo 4 falhar:</text>
             <text x="65" y="588" font-family="Poppins, sans-serif" font-size="14" fill="#333233">
-              <tspan x="65" dy="0">a Semente responde com erro (400, 401 ou 404) ao parceiro e nenhum usuário do evento é</tspan>
+              <tspan x="65" dy="0">a Semente responde com erro (400 ou 404) ao parceiro e nenhum usuário do evento é</tspan>
               <tspan x="65" dy="22">processado. Veja os códigos possíveis na seção 4.4.</tspan>
             </text>
           </svg>
@@ -742,8 +742,8 @@
               <tr><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th>Descrição</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>event_id</code></td><td>string</td><td>Sim</td><td>Identificador único do evento, definido pelo parceiro.</td></tr>
-              <tr><td><code>timestamp</code></td><td>string</td><td>Sim</td><td>Data e hora do evento, em formato ISO 8601.</td></tr>
+              <tr><td><code>event_id</code></td><td>string</td><td>Sim</td><td>Identificador único do evento, definido pelo parceiro. Hoje é apenas registrado no payload: a Semente não o utiliza para deduplicação, portanto reenviar o mesmo evento o processa novamente.</td></tr>
+              <tr><td><code>timestamp</code></td><td>string</td><td>Sim</td><td>Data e hora do evento, em formato ISO 8601. Informativo: não altera a ordem nem o resultado do processamento.</td></tr>
               <tr><td><code>payload.users</code></td><td>array</td><td>Sim</td><td>Lista de usuários a serem processados neste evento (ver seção 3.2). Pode conter um ou vários usuários.</td></tr>
             </tbody>
           </table>
@@ -759,11 +759,11 @@
               <tr><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th>Descrição</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>user_id</code></td><td>string</td><td>Sim</td><td>Identificador externo do usuário, definido pelo parceiro.</td></tr>
+              <tr><td><code>user_id</code></td><td>string</td><td>Sim</td><td>Identificador externo do usuário, definido pelo parceiro. Informativo: a identificação do usuário na Semente é feita pelo <code>login</code> (seção 3.5).</td></tr>
               <tr><td><code>nome</code></td><td>string</td><td>Sim</td><td>Nome completo do usuário.</td></tr>
               <tr><td><code>login</code></td><td>string</td><td>Sim</td><td>Login de acesso do usuário na Plataforma Semente.</td></tr>
               <tr><td><code>senha</code></td><td>string</td><td>Sim</td><td>Senha inicial do usuário.</td></tr>
-              <tr><td><code>email</code></td><td>string</td><td>Condicional</td><td>Email do usuário. Ver regra de obrigatoriedade na seção 3.4.</td></tr>
+              <tr><td><code>email</code></td><td>string</td><td>Condicional</td><td>Email do usuário. Pode ser o mesmo para mais de um usuário (por exemplo, o email do responsável compartilhado entre irmãos). Ver regra de obrigatoriedade na seção 3.4.</td></tr>
               <tr><td><code>enabled</code></td><td>string</td><td>Sim</td><td>Status do usuário: <span class="claim">ativar</span> ou <span class="claim">excluir</span>. Ver semântica de criação/atualização/exclusão na seção 3.5.</td></tr>
               <tr><td><code>role</code></td><td>string</td><td>Sim</td><td>Perfil do usuário: <span class="claim">aluno</span> ou <span class="claim">professor</span>.</td></tr>
               <tr><td><code>genero</code></td><td>string</td><td>Sim</td><td>Gênero: <span class="claim">masculino</span>, <span class="claim">feminino</span> ou <span class="claim">não informar</span>.</td></tr>
@@ -785,8 +785,8 @@
               <tr><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th>Descrição</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>applier</code></td><td>string</td><td>Condicional</td><td>Indica se o professor é aplicador: <span class="claim">sim</span> ou <span class="claim">não</span>. Aplicável apenas quando <code>role</code> for <code>professor</code>.</td></tr>
-              <tr><td><code>applies</code></td><td>array</td><td>Condicional</td><td>Lista de séries e turmas que o professor aplica, cada item com <code>serie</code> e <code>turma</code>. Obrigatório quando <code>applier</code> for <code>sim</code>.</td></tr>
+              <tr><td><code>applier</code></td><td>string</td><td>Não</td><td>Indica se o professor é aplicador: <span class="claim">sim</span> ou <span class="claim">não</span>. Aplicável apenas quando <code>role</code> for <code>professor</code>. Se omitido, vale <span class="claim">não</span>.</td></tr>
+              <tr><td><code>applies</code></td><td>array</td><td>Condicional</td><td>Lista de séries e turmas que o professor aplica, cada item com <code>serie</code> e <code>turma</code>. Obrigatório (com ao menos um item) quando <code>applier</code> for <code>sim</code>. Ignorado nos demais casos.</td></tr>
             </tbody>
           </table>
         </div>
@@ -801,6 +801,10 @@
   ]
 }</code></pre>
         </div>
+        <ul class="lista">
+          <li>Os valores de <code>serie</code> e <code>turma</code> em cada item de <code>applies</code> devem corresponder a séries e turmas existentes na instituição (ver <a href="lista-turmas.html#endpoint" target="_blank">Listagem de Turmas Ativas</a>). Se nenhuma correspondência for encontrada, o professor não é cadastrado e o erro aparece no retorno (seção 4.4).</li>
+          <li>Como a atualização é uma sobrescrita completa (seção 3.5), enviar um professor já cadastrado com <code>applier</code> igual a <span class="claim">não</span> (ou sem o campo) remove a condição de aplicador dele.</li>
+        </ul>
       </div>
 
       <div class="subsecao" id="regras-obrigatoriedade">
@@ -917,7 +921,7 @@ Content-Type: application/json
 
       <div class="subsecao" id="respostas">
         <h3>4.4 Respostas</h3>
-        <p>Em caso de sucesso, a Semente aceita e processa o evento:</p>
+        <p>Quando a apikey e o JSON são válidos, a Semente processa o evento e responde <strong>200</strong>. Cada usuário é processado de forma independente: um usuário com erro não impede o cadastro dos demais. A lista <code>response</code> traz <strong>apenas os usuários que não puderam ser processados</strong>, com o motivo; uma lista vazia significa que todos foram processados com sucesso.</p>
         <div class="code-block" data-copy>
           <div class="code-header">
             <span>200 OK</span>
@@ -927,12 +931,39 @@ Content-Type: application/json
 Content-Type: application/json
 
 {
-  "...": "resultado do processamento de cada usuário do evento"
+  "ok": true,
+  "response": [
+    {
+      "Nome": "Professor Integração",
+      "Login": "prof-integracao",
+      "Perfil": "instrutor",
+      "Erro": "Turma de aplicação não encontrado",
+      "Linha": 3,
+      "ApiKey": null
+    }
+  ]
 }</code></pre>
         </div>
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>ok</code></td><td>boolean</td><td>Sempre <code>true</code> quando o evento foi aceito. <strong>Não</strong> indica que todos os usuários foram processados: verifique a lista <code>response</code>.</td></tr>
+              <tr><td><code>response</code></td><td>array</td><td>Usuários que não foram processados. Vazia quando todos tiveram sucesso.</td></tr>
+              <tr><td><code>response[].Nome</code></td><td>string</td><td>Nome do usuário, como enviado.</td></tr>
+              <tr><td><code>response[].Login</code></td><td>string</td><td>Login do usuário, como enviado. Use este campo para relacionar o erro ao usuário do evento.</td></tr>
+              <tr><td><code>response[].Perfil</code></td><td>string</td><td>Perfil do usuário. Pode vir no formato interno da Semente (<span class="claim">aluno</span> ou <span class="claim">instrutor</span> para professor).</td></tr>
+              <tr><td><code>response[].Erro</code></td><td>string</td><td>Motivo da falha (ex.: "Email inválido", "Login já existente", "Turma de aplicação não encontrado").</td></tr>
+              <tr><td><code>response[].Linha</code></td><td>number</td><td>Posição do usuário na lista <code>payload.users</code>, contada a partir de 2 (o primeiro usuário da lista é a linha 2). Prefira <code>Login</code> para identificar o usuário.</td></tr>
+              <tr><td><code>response[].ApiKey</code></td><td>string</td><td>Sem uso nesta integração; vem sempre <code>null</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="callout alerta">
-          <strong>Formato do retorno de sucesso ainda sujeito a confirmação:</strong>
-          O corpo da resposta 200 pode conter usuários que precisaram de ajuste (por exemplo, dados inconsistentes), mas a estrutura exata desse JSON ainda não está fechada. Trate o corpo do 200 como informativo e confirme o contrato mais atualizado com o time técnico da Semente antes de depender dele em produção.
+          <strong>Um 200 não garante que todos os usuários foram cadastrados:</strong>
+          sempre inspecione a lista <code>response</code> e trate (corrigir e reenviar) cada usuário que aparecer nela. Um login que já pertence a outra instituição, por exemplo, é recusado com o erro "Login já existente".
         </div>
 
         <p>Em caso de falha:</p>
@@ -942,16 +973,11 @@ Content-Type: application/json
               <tr><th>HTTP</th><th>Situação</th><th>Descrição</th></tr>
             </thead>
             <tbody>
-              <tr><td class="http-status s200">200</td><td>Sucesso</td><td>Evento aceito e processado. Ver observação acima sobre o corpo da resposta.</td></tr>
-              <tr><td class="http-status s400">400</td><td>Requisição inválida</td><td>Corpo da requisição em JSON malformado.</td></tr>
-              <tr><td class="http-status s401">401</td><td>Não autorizado</td><td>Assinatura inválida.</td></tr>
-              <tr><td class="http-status s404">404</td><td>Não encontrado</td><td>ApiKey inválida (não corresponde a nenhuma instituição cadastrada).</td></tr>
+              <tr><td class="http-status s200">200</td><td>Sucesso</td><td>Evento aceito e processado. Usuários com erro aparecem na lista <code>response</code> (ver acima).</td></tr>
+              <tr><td class="http-status s400">400</td><td>Requisição inválida</td><td>Corpo da requisição vazio ou em JSON malformado.</td></tr>
+              <tr><td class="http-status s404">404</td><td>Não encontrado</td><td>"ApiKey inválida": header <code>apikey</code> ausente ou não corresponde a nenhuma instituição cadastrada.</td></tr>
             </tbody>
           </table>
-        </div>
-        <div class="callout info">
-          <strong>Sobre o 401 "Assinatura inválida":</strong>
-          Apesar do texto de erro mencionar "assinatura", esta integração autentica a requisição apenas pelo header <code>apikey</code> (ver seção 2.1) — não há assinatura de payload a ser gerada pelo parceiro. Esse é o texto retornado pelo endpoint quando a apikey enviada não é aceita.
         </div>
       </div>
     </section>
@@ -1200,8 +1226,8 @@ curl_close($ch);</code></pre>
         <li><input type="checkbox" id="chk2"><label for="chk2">Cada usuário do array <code>users</code> tem pelo menos um entre <code>email</code> e <code>telefone</code> informado (seção 3.4).</label></li>
         <li><input type="checkbox" id="chk3"><label for="chk3">Usei apenas os valores aceitos para <code>enabled</code>, <code>role</code>, <code>genero</code> e <code>send_email</code> (seção 3.2).</label></li>
         <li><input type="checkbox" id="chk4"><label for="chk4">Para professores aplicadores, preenchi <code>applier</code> e <code>applies</code> corretamente (seção 3.3).</label></li>
-        <li><input type="checkbox" id="chk5"><label for="chk5">Testei o fluxo completo: sucesso (200), JSON inválido (400) e apikey inválida (401/404).</label></li>
-        <li><input type="checkbox" id="chk6"><label for="chk6">Meu código trata a resposta do 200 de forma tolerante a variações, já que o formato de retorno com ajustes ainda não está fechado (seção 4.4).</label></li>
+        <li><input type="checkbox" id="chk5"><label for="chk5">Testei o fluxo completo: sucesso (200), JSON inválido (400) e apikey inválida (404).</label></li>
+        <li><input type="checkbox" id="chk6"><label for="chk6">Meu código inspeciona a lista <code>response</code> do 200 e trata os usuários que não foram processados (seção 4.4).</label></li>
       </ul>
     </section>
 
@@ -1226,12 +1252,12 @@ curl_close($ch);</code></pre>
 
       <div class="faq-item">
         <button class="faq-pergunta"><span>O que preencher em <code>applies</code> quando o professor não é aplicador?</span><span class="seta">▾</span></button>
-        <div class="faq-resposta"><div class="faq-resposta-inner">Quando <code>applier</code> for <code>"não"</code>, o campo <code>applies</code> não é necessário.</div></div>
+        <div class="faq-resposta"><div class="faq-resposta-inner">Nada. Quando <code>applier</code> for <code>"não"</code> (ou não for enviado), o campo <code>applies</code> pode ser omitido e é ignorado.</div></div>
       </div>
 
       <div class="faq-item">
-        <button class="faq-pergunta"><span>Qual é o formato exato do corpo de retorno do 200 quando há usuários que precisam de ajuste?</span><span class="seta">▾</span></button>
-        <div class="faq-resposta"><div class="faq-resposta-inner">Esse contrato ainda está sujeito a confirmação com o time técnico da Semente. Esta documentação será atualizada assim que o formato estiver fechado.</div></div>
+        <button class="faq-pergunta"><span>Como sei quais usuários não foram cadastrados?</span><span class="seta">▾</span></button>
+        <div class="faq-resposta"><div class="faq-resposta-inner">Pela lista <code>response</code> da resposta 200: ela contém apenas os usuários que falharam, com o login e o motivo do erro (seção 4.4). Usuários fora dessa lista foram processados com sucesso.</div></div>
       </div>
 
       <div class="faq-item">
